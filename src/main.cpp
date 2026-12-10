@@ -1,33 +1,13 @@
 #include "aquarium/aquarium.h"
 #include "board.h"
-#include "board_config.h"
 #include "driver/screen_mirror.h"
+#include "driver/usb_theme_upload.h"
 
-#include <SD.h>
-#include <SPI.h>
 #include <WiFi.h>
 
 #if __has_include("wifi_credentials.h")
 #include "wifi_credentials.h"
 #endif
-
-namespace
-{
-bool loadTfAssets()
-{
-    static SPIClass tf_spi(HSPI);
-    constexpr uint32_t tf_frequency = 20000000;
-    tf_spi.begin(tf_sck_pin, tf_miso_pin, tf_mosi_pin, tf_cs_pin);
-    const bool mounted = SD.begin(tf_cs_pin, tf_spi, tf_frequency);
-    const bool loaded = mounted && loadAquariumTheme(SD);
-    if (mounted)
-    {
-        SD.end();
-    }
-    tf_spi.end();
-    return loaded;
-}
-}
 
 void setup()
 {
@@ -36,7 +16,7 @@ void setup()
     beginStatusLed();
     beginDisplay();
     beginMotion();
-    Serial.println(loadTfAssets() ? "TF aquarium textures loaded." : "Using built-in aquarium textures.");
+    Serial.println(loadTfAquariumTheme() ? "TF aquarium textures loaded." : "Using built-in aquarium textures.");
     beginAquarium();
 
 #if defined(AQUARIUM_WIFI_SSID) && defined(AQUARIUM_WIFI_PASSWORD)
@@ -59,6 +39,5 @@ void loop()
     updateAquarium();
     lv_timer_handler();
     screen_mirror_capture_if_requested();
-    serviceStatusLed(millis());
     delay(5);
 }

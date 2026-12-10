@@ -385,7 +385,7 @@ void drawPickerPreview(lv_event_t *event)
 
 bool drawTexturedHabitat(lv_draw_ctx_t *ctx, const lv_area_t &area, const aquarium::HabitatPatch &patch, int sway)
 {
-    if (!realistic_scene.active() || patch.rootOnly())
+    if (!realistic_scene.active())
     {
         return false;
     }
@@ -411,6 +411,12 @@ void drawSeaweed(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, const lv_area_t 
         {
             continue;
         }
+        const int cycle = static_cast<int>((scene_time / 145 + index * 3) % 16);
+        const int sway = cycle < 8 ? cycle - 4 : 12 - cycle;
+        if (drawTexturedHabitat(ctx, area, frond, sway))
+        {
+            continue;
+        }
         if (frond.rootOnly())
         {
             drawBlock(ctx, brush, foreground ? 0x38795a : 0x2c5e48,
@@ -420,12 +426,6 @@ void drawSeaweed(lv_draw_ctx_t *ctx, lv_draw_rect_dsc_t &brush, const lv_area_t 
         const int segments = frond.segments();
         const bool fan_leaf = frond.species == aquarium::HabitatSpecies::SeaLettuce;
         const bool beaded_leaf = frond.species == aquarium::HabitatSpecies::Halimeda;
-        const int cycle = static_cast<int>((scene_time / 145 + index * 3) % 16);
-        const int sway = cycle < 8 ? cycle - 4 : 12 - cycle;
-        if (drawTexturedHabitat(ctx, area, frond, sway))
-        {
-            continue;
-        }
         for (int step = 0; step < segments; ++step)
         {
             const int bend = static_cast<int>(frond.lean * frond.growth * step / segments) +
@@ -548,7 +548,7 @@ void drawBubbles(lv_draw_ctx_t *ctx, const lv_area_t &area)
     ring.bg_opa = LV_OPA_TRANSP;
     ring.radius = LV_RADIUS_CIRCLE;
     ring.border_width = 1;
-    ring.border_color = lv_color_hex(0x58989d);
+    ring.border_color = lv_color_hex(0x8fd9e3);
     lv_draw_rect_dsc_t highlight;
     lv_draw_rect_dsc_init(&highlight);
 
@@ -577,13 +577,13 @@ void drawBubbles(lv_draw_ctx_t *ctx, const lv_area_t &area)
         const int y = area.y1 + source_y - (source_y - surface_y) * age / rise_ms;
         lv_area_t bounds;
         lv_area_set(&bounds, x - diameter / 2, y, x - diameter / 2 + diameter - 1, y + diameter - 1);
-        ring.border_opa = LV_OPA_70 * std::min(remaining, fade_ms) / fade_ms;
+        ring.border_opa = LV_OPA_90 * std::min(remaining, fade_ms) / fade_ms;
         lv_draw_rect(ctx, &ring, &bounds);
 
         if (diameter >= 4)
         {
             highlight.bg_opa = ring.border_opa;
-            drawBlock(ctx, highlight, 0xa4e4de, bounds.x1 + 1, y + 1, 1, 1);
+            drawBlock(ctx, highlight, 0xe1fffb, bounds.x1 + 1, y + 1, 1, 1);
         }
     }
 }
@@ -609,7 +609,6 @@ void drawTank(lv_event_t *event)
         drawBlock(ctx, brush, 0x443b30, area.x1, area.y1 + 231, aquarium::width, 9);
     }
     drawSeaweed(ctx, brush, area, false);
-    drawBubbles(ctx, area);
 
     // A few fish swim behind the reef, with the rest in the open water in front.
     for (unsigned index = 0; index < aquarium::fish_capacity; index += 3)
@@ -626,6 +625,7 @@ void drawTank(lv_event_t *event)
         drawReefImage(ctx, area, aquarium_reef, 58, 138);
     }
     drawSoftCoral(ctx, brush, area, false);
+    drawBubbles(ctx, area);
 
     for (unsigned index = 0; index < aquarium::fish_capacity; ++index)
     {
@@ -652,7 +652,10 @@ void drawTank(lv_event_t *event)
         const int feet = area.y1 + static_cast<int>(animal.feet_y);
         lv_area_t bounds;
         lv_area_set(&bounds, left, feet - height + 1, left + width - 1, feet);
-        aquarium::drawBottomDweller(ctx, bounds, animal.species, animal.faces_right, animal.moving, scene_time);
+        if (!realistic_scene.drawBottomDweller(ctx, bounds, animal.species, animal.faces_right))
+        {
+            aquarium::drawBottomDweller(ctx, bounds, animal.species, animal.faces_right, animal.moving, scene_time);
+        }
     }
     drawSeaweed(ctx, brush, area, true);
     drawSoftCoral(ctx, brush, area, true);
@@ -824,9 +827,14 @@ void updatePicker(ACTIVE_TYPE action, uint32_t now)
 
 }
 
-bool loadAquariumTheme(fs::FS &storage)
+bool loadAquariumTheme(fs::FS &storage, const char *directory)
 {
-    return realistic_scene.open(storage);
+    const bool loaded = realistic_scene.open(storage, directory != nullptr ? directory : aquarium::texture::directory);
+    if (viewport != nullptr)
+    {
+        lv_obj_set_style_bg_grad_dir(viewport, loaded ? LV_GRAD_DIR_NONE : LV_GRAD_DIR_VER, LV_PART_MAIN);
+    }
+    return loaded;
 }
 
 void beginAquarium()
@@ -852,6 +860,10 @@ void beginAquarium()
     lv_obj_clear_flag(viewport, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(viewport, aquarium::width, aquarium::height);
     lv_obj_align(viewport, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_set_style_bg_color(viewport, lv_color_hex(0x24596d), LV_PART_MAIN);
+    lv_obj_set_style_bg_grad_color(viewport, lv_color_hex(0x0b1d29), LV_PART_MAIN);
+    lv_obj_set_style_bg_grad_dir(viewport, realistic_scene.active() ? LV_GRAD_DIR_NONE : LV_GRAD_DIR_VER, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(viewport, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_add_event_cb(viewport, drawTank, LV_EVENT_DRAW_MAIN, nullptr);
 
     picker = lv_obj_create(page);

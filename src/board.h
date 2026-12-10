@@ -17,6 +17,5 @@ struct ImuAction
 void beginDisplay();
 void beginMotion();
 void beginStatusLed();
-void serviceStatusLed(uint32_t now);
 void rgb_flash(uint8_t red, uint8_t green, uint8_t blue);
 ImuAction readMotion();

@@ -1,6 +1,7 @@
 #include "screen_mirror.h"
 #include "screen_mirror_page.h"
 #include "usb_mirror_codec.h"
+#include "usb_theme_upload.h"
 #include "board.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
@@ -391,19 +392,22 @@ void screen_mirror_start()
 
 void screen_mirror_poll_usb()
 {
+    usbThemeCheckTimeout();
     uint32_t commands = 0;
     const int waiting = Serial.available();
     for (int i = 0; i < waiting; ++i)
     {
-        const int command = Serial.peek();
-        if (command < usb_mirror::start_command || command > usb_mirror::stop_command)
+        const int byte = Serial.read();
+        if (byte < 0 || usbThemeConsume(static_cast<uint8_t>(byte)))
         {
-            Serial.read();
             continue;
         }
-        commands |= usb_command_bit(Serial.read());
+        if (byte >= usb_mirror::start_command && byte <= usb_mirror::stop_command)
+        {
+            commands |= usb_command_bit(byte);
+        }
     }
-    if (commands == 0 || !init_capture())
+    if (commands == 0 || usbThemeReceiving() || !init_capture())
     {
         return;
     }

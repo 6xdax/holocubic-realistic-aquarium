@@ -16,11 +16,35 @@ lv_disp_draw_buf_t draw_buffer;
 lv_disp_drv_t display_driver;
 lv_color_t pixels[SCREEN_WIDTH * 80];
 CRGB leds[2];
-bool led_active = false;
-uint32_t led_started = 0;
+TaskHandle_t status_led_task = nullptr;
 bool motion_available = false;
 int16_t x_offset = 0;
 int16_t y_offset = 0;
+
+void runStatusLed(void *)
+{
+    // Keep RMT completion waits out of the display and motion loop.
+    FastLED.addLeds<WS2812, status_led_pin, GRB>(leds, 2);
+    FastLED.setBrightness(72);
+    FastLED.clear(true);
+
+    TickType_t wait = portMAX_DELAY;
+    for (;;)
+    {
+        uint32_t color = 0;
+        if (xTaskNotifyWait(0, UINT32_MAX, &color, wait) == pdTRUE)
+        {
+            fill_solid(leds, 2, CRGB(color >> 16, (color >> 8) & 0xff, color & 0xff));
+            FastLED.show();
+            wait = pdMS_TO_TICKS(160);
+        }
+        else
+        {
+            FastLED.clear(true);
+            wait = portMAX_DELAY;
+        }
+    }
+}
 
 void flushDisplay(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *colors)
 {
@@ -157,24 +181,15 @@ ImuAction readMotion()
 
 void beginStatusLed()
 {
-    FastLED.addLeds<WS2812, status_led_pin, GRB>(leds, 2);
-    FastLED.setBrightness(72);
-    FastLED.clear(true);
+    xTaskCreatePinnedToCore(runStatusLed, "status_led", 2048, nullptr, tskIDLE_PRIORITY + 1,
+                            &status_led_task, xPortGetCoreID());
 }
 
 void rgb_flash(uint8_t red, uint8_t green, uint8_t blue)
 {
-    fill_solid(leds, 2, CRGB(red, green, blue));
-    FastLED.show();
-    led_started = millis();
-    led_active = true;
-}
-
-void serviceStatusLed(uint32_t now)
-{
-    if (led_active && now - led_started >= 160)
+    if (status_led_task != nullptr)
     {
-        led_active = false;
-        FastLED.clear(true);
+        const uint32_t color = (uint32_t(red) << 16) | (uint32_t(green) << 8) | blue;
+        xTaskNotify(status_led_task, color, eSetValueWithOverwrite);
     }
 }
