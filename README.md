@@ -6,6 +6,12 @@
 
 左图用本版固件的 LVGL 渲染器离屏生成，展示七条成年鱼与三只底栖动物。右图展示开缸后的选鱼界面。 [开缸画面](docs/realistic-preview.png)
 
+## 演示视频
+
+30 秒 AIO 演示先展示写实礁景、翡翠蟹爬礁和倾斜选鱼，再切换到像素鱼缸。画面录自 AIO 固件的离屏运行，手势由模拟输入触发。
+
+https://github.com/user-attachments/assets/d80bdcfe-1896-46d4-8248-6e3e5755dff3
+
 ## 在 HoloCubic 上运行
 
 1. 在 VS Code 打开本项目文件夹，用 PlatformIO 的 **Build** 和 **Upload** 编译、烧录。对应的终端命令见下方。
