@@ -1,0 +1,11 @@
+.pio/
+.vscode/
+.venv/
+__pycache__/
+*.pyc
+*.bin
+*.elf
+*.log
+.env
+include/wifi_credentials.h
+backups/
