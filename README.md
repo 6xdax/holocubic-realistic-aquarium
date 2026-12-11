@@ -8,15 +8,11 @@
 
 ## 最新动图
 
-这段 14 秒动图由独立写实版固件离屏生成，使用蓝光珊瑚礁素材。可以看到鱼在珊瑚前后穿游、追逐和受惊躲藏，黑白小丑也会叼饲料喂奶嘴海葵。
+三张动图均由独立写实版固件离屏生成，分辨率为 240 × 240，展示默认礁景和蓝光珊瑚礁中的鱼群行为。
 
-![独立写实鱼缸的蓝光礁景、礁缝穿游和海葵喂食](docs/media/reef-interactions.gif)
-
-## 演示视频
-
-30 秒 AIO 演示先展示写实礁景、翡翠蟹爬礁和倾斜选鱼，再切换到像素鱼缸。画面录自 AIO 固件的离屏运行，手势由模拟输入触发。
-
-https://github.com/user-attachments/assets/d80bdcfe-1896-46d4-8248-6e3e5755dff3
+| 鱼群追逐 | 礁缝穿游 | 小丑鱼喂海葵 |
+| :---: | :---: | :---: |
+| ![金鱼在开阔水域追逐蓝吊](docs/media/aquarium-fish-chase.gif) | ![人字蝶鱼穿过礁缝，从礁石另一边游出](docs/media/aquarium-reef-passage.gif) | ![黑白小丑将一粒饲料送到奶嘴海葵](docs/media/aquarium-anemone-feeding.gif) |
 
 ## 在 HoloCubic 上运行
 
