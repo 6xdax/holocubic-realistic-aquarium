@@ -1,10 +1,16 @@
 # HoloCubic 写实鱼缸 · Realistic Aquarium
 
-给 HoloCubic 240 × 240 小屏做的独立鱼缸固件。鱼会游过礁石前后，转身时水平翻转并摆尾。水草和软珊瑚会随水摆动，长大后可以被鱼啃食。饱腹、捕食、繁殖、寿命、沉底饲料和底栖动物沿用赛博鱼缸的生态模拟。写实鱼缸有自己的存档。 [赛博鱼缸](https://github.com/6xdax/holocubic-cyber-aquarium) · [AIO 版](https://github.com/6xdax/HoloCubic_AIO) · [生态和物种参数](docs/ecology.md)
+给 HoloCubic 240 × 240 小屏做的独立鱼缸固件。鱼会游过礁石前后，鱼身随游向连续抬头或下潜。平游多在水平上下 20° 内，最大倾角为 45°。水草和珊瑚会随水摆动，长大后可以被鱼啃食。礁石上的龙魂金火柴会摆动金橙色长触手。翡翠蟹、清洁虾和马蹄螺会从沙地爬上后方的礁石。饱腹、捕食、繁殖、寿命和沉底饲料沿用赛博鱼缸的生态模拟。写实鱼缸有自己的存档。 [赛博鱼缸](https://github.com/6xdax/holocubic-cyber-aquarium) · [AIO 版](https://github.com/6xdax/HoloCubic_AIO) · [生态和物种参数](docs/ecology.md)
 
 <img src="docs/realistic-preview-mature.png" width="240" alt="七条成年鱼和三只底栖动物在写实礁景中活动"> <img src="docs/realistic-preview-picker.png" width="240" alt="选鱼界面中的霓虹灯鱼">
 
 左图用本版固件的 LVGL 渲染器离屏生成，展示七条成年鱼与三只底栖动物。右图展示开缸后的选鱼界面。 [开缸画面](docs/realistic-preview.png)
+
+## 最新动图
+
+这段 14 秒动图由独立写实版固件离屏生成，使用蓝光珊瑚礁素材。可以看到鱼在珊瑚前后穿游、追逐和受惊躲藏，黑白小丑也会叼饲料喂奶嘴海葵。
+
+![独立写实鱼缸的蓝光礁景、礁缝穿游和海葵喂食](docs/media/reef-interactions.gif)
 
 ## 演示视频
 
@@ -29,9 +35,11 @@ pio run -e holocubic -t upload
 | --- | --- |
 | 摇一摇 | 喂食 |
 | 左倾 | 选鱼 |
-| 选鱼时短左倾或右倾 | 切换鱼种并预览 |
-| 选鱼时前倾、后倾 | 前倾加入当前鱼种，后倾关掉菜单 |
-| 持续右倾 10 秒 | 重置缸，随机放入四种鱼各一条 |
+| 选鱼时左倾或右倾 | 保持倾斜可逐条循环预览 |
+| 添加鱼种 | 按选鱼窗口的提示倾斜设备，加入一条当前鱼种 |
+| 关闭选鱼后持续右倾 10 秒 | 重置缸，随机放入四种鱼各一条 |
+
+鱼会穿过礁石缝隙，在珊瑚前后游动，也会彼此追逐。黑白小丑喜欢钻奶嘴海葵，吃饱后会从新投下的饲料中叼一粒送过去。 [栖息与社交](docs/ecology.md#栖息与社交)
 
 ## 用 USB 串口上传写实素材
 
@@ -45,6 +53,14 @@ python tools/upload_assets_usb.py --port COM3
 脚本默认上传 `sd-card/aquarium/realistic` 下的素材。用 `--assets` 指定另一套素材所在的目录。脚本以 115200 波特率使用 `!HCTF1` 协议。固件逐个把文件写到 TF 卡并读回校验 CRC32，整包通过后会尝试立即加载。若脚本提示重启，请重启设备以加载已写入的素材。上传无需联网。
 
 串口上传在 `aquarium/realistic/usb0` 和 `aquarium/realistic/usb1` 两个目录交替写入。固件按上传记录校验素材包，优先加载最新的有效版本。读卡器复制的文件放在 `aquarium/realistic` 下，作为两套 USB 素材均不可用时的后备。每次从一个目录加载整套主题，缺少的鱼和造景贴图由 Flash 补齐。
+
+**蓝光珊瑚礁**是可选写实主题，包含蓝紫水光、荧光珊瑚和礁石遮挡。用原有串口脚本选中这套素材就能切换造景。
+
+```powershell
+python tools/upload_assets_usb.py --port COM3 --assets "sd-card/aquarium/blue-reef"
+```
+
+上传默认素材包可恢复原来的造景。
 
 ## 素材和渲染
 

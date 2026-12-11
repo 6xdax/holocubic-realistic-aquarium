@@ -11,9 +11,21 @@ constexpr int height = 240;
 constexpr unsigned fish_capacity = 10;
 constexpr unsigned food_capacity = 12;
 constexpr unsigned seaweed_count = 10;
-constexpr unsigned coral_count = 2;
+constexpr unsigned soft_coral_count = 2;
+constexpr unsigned coral_count = soft_coral_count + 1;
 constexpr unsigned habitat_count = seaweed_count + coral_count;
+constexpr unsigned torch_coral_index = seaweed_count + soft_coral_count;
 constexpr int seaweed_segment_height = 4;
+
+struct ReefOpening
+{
+    int x, y, half_width, half_height;
+};
+
+constexpr ReefOpening reef_openings[2] = {{124, 196, 17, 8}, {175, 188, 18, 9}};
+constexpr int anemone_x = 207;
+constexpr int anemone_y = 207;
+constexpr float anemone_feed_duration_seconds = 1.8f;
 
 enum class Species : uint8_t
 {
@@ -66,6 +78,23 @@ enum class FishLife : uint8_t
     Dying
 };
 
+enum class FishLayer : uint8_t { OpenWater, BehindReef, BehindCoral };
+
+enum class FishActivity : uint8_t
+{
+    Cruise,
+    Rest,
+    Sprint,
+    VisitCoral,
+    VisitAnemone,
+    PassReef,
+    PlayChase,
+    PlayLead,
+    PlayHide,
+    Dart,
+    Hide
+};
+
 constexpr float death_animation_seconds = 3.0f;
 
 struct Fish
@@ -83,10 +112,21 @@ struct Fish
     float dying_seconds;
     float fullness;
     float starvation_seconds;
+    float turn_hold_seconds;
+    float activity_seconds;
+    float startle_cooldown;
     Species species;
     FishLife life;
+    FishLayer layer;
+    FishActivity activity;
+    uint8_t activity_step;
+    uint8_t playmate_index;
     uint8_t meals_since_breeding;
     bool faces_right;
+    bool steering_right; // Intended direction lets the turn begin while the fish slows down.
+    bool was_foraging;
+    bool route_right;
+    bool carrying_food;
 
     float sizeFraction() const;
     int pixelWidth() const;
@@ -99,6 +139,7 @@ struct Food
     float x;
     float y;
     float remaining_seconds; // Counts down after the pellet reaches the bottom.
+    bool anemone_offer;
 };
 
 enum class HabitatSpecies : uint8_t
@@ -108,6 +149,7 @@ enum class HabitatSpecies : uint8_t
     Halimeda,
     PulsingXenia,
     LeatherCoral,
+    DragonSoulTorch,
     Count
 };
 
@@ -149,6 +191,7 @@ enum class BottomSpecies : uint8_t
     Count
 };
 
+constexpr int bottom_sand_y = 218;
 constexpr unsigned bottom_dweller_count = static_cast<unsigned>(BottomSpecies::Count);
 
 struct BottomSpeciesInfo
@@ -172,6 +215,7 @@ struct BottomDweller
     float feet_y;
     float age_seconds;
     float forage_cooldown;
+    float reef_wait_seconds;
     uint8_t waypoint;
     bool faces_right;
     bool moving;
@@ -208,7 +252,7 @@ public:
         uint16_t x_tenths;
         uint16_t feet_y_tenths;
         uint16_t forage_cooldown_tenths;
-        uint8_t waypoint;
+        uint8_t waypoint; // Sand waypoint (0-3) or a tagged reef waypoint.
         uint8_t faces_right;
     };
 
@@ -220,10 +264,13 @@ public:
         uint16_t fullness_thousandths[fish_capacity];
         uint16_t starvation_tenths[fish_capacity];
         uint16_t seaweed_growth_thousandths[seaweed_count];
-        uint16_t coral_growth_thousandths[coral_count];
-        uint16_t habitat_age_seconds[habitat_count];
+        uint16_t coral_growth_thousandths[soft_coral_count];
+        uint16_t habitat_age_seconds[torch_coral_index];
         uint16_t recruitment_tenths;
         BottomDwellerRecord bottom_dwellers[bottom_dweller_count];
+        // Appended in version 7 to preserve the layout of the older saves.
+        uint16_t torch_growth_thousandths;
+        uint16_t torch_age_seconds;
     };
 
     Save snapshot() const;
@@ -233,11 +280,17 @@ public:
     Food food[food_capacity];
     HabitatPatch habitat[habitat_count];
     BottomDweller bottom_dwellers[bottom_dweller_count];
+    float anemone_feed_seconds;
 
 private:
     uint32_t random_state;
     float recruitment_seconds;
     float randomBetween(float minimum, float maximum);
+    void chooseCruiseDestination(Fish &fish);
+    void resumeCruise(Fish &fish);
+    void chooseActivity(Fish &fish);
+    void swimNormally(Fish &fish, float seconds);
+    bool startle(Fish &prey, const Fish &hunter);
     void clear(uint32_t seed);
     void startBottomDweller(unsigned index, float age_seconds);
     void updateBottomDwellers(float seconds, const bool *claimed);
